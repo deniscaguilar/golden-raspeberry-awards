@@ -52,7 +52,7 @@ class ProducerAwardIntervalsIntegrationTest {
 
         assertThat(body).isNotNull();
 
-        int minInterval = body.min().get(0).interval();
+        int minInterval = body.min().getFirst().interval();
         assertThat(body.min()).allMatch(p -> p.interval() == minInterval);
         assertThat(body.min()).allMatch(p -> p.followingWin() - p.previousWin() == p.interval());
         assertThat(minInterval).isEqualTo(1);
@@ -66,7 +66,7 @@ class ProducerAwardIntervalsIntegrationTest {
 
         assertThat(body).isNotNull();
 
-        int maxInterval = body.max().get(0).interval();
+        int maxInterval = body.max().getFirst().interval();
         assertThat(body.max()).allMatch(p -> p.interval() == maxInterval);
         assertThat(body.max()).allMatch(p -> p.followingWin() - p.previousWin() == p.interval());
         assertThat(maxInterval).isEqualTo(13);
@@ -101,8 +101,8 @@ class ProducerAwardIntervalsIntegrationTest {
 
         assertThat(body).isNotNull();
 
-        int min = body.min().get(0).interval();
-        int max = body.max().get(0).interval();
+        int min = body.min().getFirst().interval();
+        int max = body.max().getFirst().interval();
 
         assertThat(min).isLessThanOrEqualTo(max);
     }

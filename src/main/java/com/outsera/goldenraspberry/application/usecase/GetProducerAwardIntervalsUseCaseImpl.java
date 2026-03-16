@@ -34,7 +34,7 @@ public class GetProducerAwardIntervalsUseCaseImpl implements GetProducerAwardInt
 
         List<ProducerAwardInterval> allIntervals = new ArrayList<>();
         for (Map.Entry<String, List<Integer>> entry : winsByProducer.entrySet()) {
-            List<Integer> years = entry.getValue().stream().sorted().collect(Collectors.toList());
+            List<Integer> years = entry.getValue().stream().sorted().toList();
             if (years.size() < 2) continue;
 
             for (int i = 0; i < years.size() - 1; i++) {
