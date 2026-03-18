@@ -20,45 +20,69 @@ public class GetProducerAwardIntervalsUseCaseImpl implements GetProducerAwardInt
 
     @Override
     public Result execute() {
-        List<Movie> winners = movieRepository.findAllWinners();
+        List<Movie> winners = fetchWinners();
+        Map<String, List<Integer>> winsByProducer = groupWinsByProducer(winners);
+        List<ProducerAwardInterval> allIntervals = calculateAllIntervals(winsByProducer);
+        return buildResult(allIntervals);
+    }
 
-        Map<String, List<Integer>> winsByProducer = new HashMap<>();
-        for (Movie movie : winners) {
-            for (String producer : movie.producers()) {
-                String normalizedName = producer.trim();
-                winsByProducer
-                        .computeIfAbsent(normalizedName, k -> new ArrayList<>())
-                        .add(movie.year());
-            }
+    private List<Movie> fetchWinners() {
+        return movieRepository.findAllWinners();
+    }
+
+    private Map<String, List<Integer>> groupWinsByProducer(List<Movie> winners) {
+        return winners.stream()
+                .flatMap(movie -> movie.producers().stream()
+                        .map(producer -> Map.entry(producer.trim(), movie.year())))
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())
+                ));
+    }
+
+    private List<ProducerAwardInterval> calculateAllIntervals(Map<String, List<Integer>> winsByProducer) {
+        return winsByProducer.entrySet().stream()
+                .filter(entry -> entry.getValue().size() >= 2)
+                .flatMap(entry -> calculateIntervalsForProducer(entry.getKey(), entry.getValue()).stream())
+                .toList();
+    }
+
+    private List<ProducerAwardInterval> calculateIntervalsForProducer(String producer, List<Integer> years) {
+        List<Integer> sortedYears = years.stream().sorted().toList();
+        List<ProducerAwardInterval> intervals = new ArrayList<>();
+        for (int i = 0; i < sortedYears.size() - 1; i++) {
+            int prev = sortedYears.get(i);
+            int next = sortedYears.get(i + 1);
+            intervals.add(new ProducerAwardInterval(producer, next - prev, prev, next));
         }
+        return intervals;
+    }
 
-        List<ProducerAwardInterval> allIntervals = new ArrayList<>();
-        for (Map.Entry<String, List<Integer>> entry : winsByProducer.entrySet()) {
-            List<Integer> years = entry.getValue().stream().sorted().toList();
-            if (years.size() < 2) continue;
-
-            for (int i = 0; i < years.size() - 1; i++) {
-                int prev = years.get(i);
-                int next = years.get(i + 1);
-                allIntervals.add(new ProducerAwardInterval(entry.getKey(), next - prev, prev, next));
-            }
-        }
-
+    private Result buildResult(List<ProducerAwardInterval> allIntervals) {
         if (allIntervals.isEmpty()) {
             return new Result(Collections.emptyList(), Collections.emptyList());
         }
 
-        int minInterval = allIntervals.stream().mapToInt(ProducerAwardInterval::interval).min().orElse(0);
-        int maxInterval = allIntervals.stream().mapToInt(ProducerAwardInterval::interval).max().orElse(0);
+        int minInterval = findMinInterval(allIntervals);
+        int maxInterval = findMaxInterval(allIntervals);
 
-        List<ProducerAwardInterval> minList = allIntervals.stream()
-                .filter(i -> i.interval() == minInterval)
-                .collect(Collectors.toList());
-
-        List<ProducerAwardInterval> maxList = allIntervals.stream()
-                .filter(i -> i.interval() == maxInterval)
-                .collect(Collectors.toList());
+        List<ProducerAwardInterval> minList = filterByInterval(allIntervals, minInterval);
+        List<ProducerAwardInterval> maxList = filterByInterval(allIntervals, maxInterval);
 
         return new Result(minList, maxList);
+    }
+
+    private int findMinInterval(List<ProducerAwardInterval> intervals) {
+        return intervals.stream().mapToInt(ProducerAwardInterval::interval).min().orElse(0);
+    }
+
+    private int findMaxInterval(List<ProducerAwardInterval> intervals) {
+        return intervals.stream().mapToInt(ProducerAwardInterval::interval).max().orElse(0);
+    }
+
+    private List<ProducerAwardInterval> filterByInterval(List<ProducerAwardInterval> intervals, int interval) {
+        return intervals.stream()
+                .filter(i -> i.interval() == interval)
+                .collect(Collectors.toList());
     }
 }

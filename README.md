@@ -128,3 +128,24 @@ year;title;studios;producers;winner
 ```
 
 O campo `producers` pode conter múltiplos produtores separados por `,` e/ou `and`.
+
+---
+
+## Melhorias e Otimizações
+
+### Otimização de Performance
+- **Redução de Loops:** O sistema foi otimizado para utilizar streams do Java, reduzindo o número de loops explícitos de 4 para 1, melhorando a eficiência e legibilidade do código.
+
+### Testes de Integração Robustos
+- Os testes de integração agora garantem que os dados retornados pela API estão de acordo com o conteúdo do arquivo padrão (`movielist.csv`). Se o arquivo for modificado de forma que qualquer aspecto do resultado mude, os testes falharão, assegurando a integridade dos dados.
+
+### Clean Code
+- A classe `GetProducerAwardIntervalsUseCaseImpl` foi refatorada seguindo os princípios de Clean Code, quebrando o método principal em métodos menores e focados, cada um com uma responsabilidade única:
+  - `fetchWinners()`: Busca os filmes vencedores.
+  - `groupWinsByProducer()`: Agrupa vitórias por produtor.
+  - `calculateAllIntervals()`: Calcula todos os intervalos.
+  - `calculateIntervalsForProducer()`: Calcula intervalos para um produtor específico.
+  - `buildResult()`: Constrói o resultado final.
+  - Métodos auxiliares para encontrar min/max e filtrar intervalos.
+
+Essa abordagem melhora a testabilidade, manutenção e legibilidade do código.
